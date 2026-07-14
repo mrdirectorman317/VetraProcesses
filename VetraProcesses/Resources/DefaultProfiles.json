@@ -1,0 +1,55 @@
+{
+  "fallback": {
+    "topBar": [
+      { "id": 1, "label": "Copy", "systemImage": "doc.on.doc", "action": "shortcut", "keys": "cmd+c" },
+      { "id": 2, "label": "Paste", "systemImage": "doc.on.clipboard", "action": "shortcut", "keys": "cmd+v" },
+      { "id": 3, "label": "Undo", "systemImage": "arrow.uturn.backward", "action": "shortcut", "keys": "cmd+z" },
+      { "id": 4, "label": "Redo", "systemImage": "arrow.uturn.forward", "action": "shortcut", "keys": "cmd+shift+z" }
+    ],
+    "bottomBar": [
+      { "id": 5, "label": "Save", "systemImage": "square.and.arrow.down", "action": "shortcut", "keys": "cmd+s" },
+      { "id": 6, "label": "Switch App", "systemImage": "square.grid.2x2", "action": "shortcut", "keys": "cmd+tab" }
+    ]
+  },
+  "byBundleId": {
+    "com.blackmagic-design.DaVinciResolve": {
+      "topBar": [
+        { "id": 10, "label": "Mark In", "systemImage": "arrow.right.to.line", "action": "shortcut", "keys": "i" },
+        { "id": 11, "label": "Mark Out", "systemImage": "arrow.left.to.line", "action": "shortcut", "keys": "o" },
+        { "id": 12, "label": "Reset Wheel", "systemImage": "arrow.counterclockwise.circle", "action": "shortcut", "keys": "cmd+shift+r" },
+        { "id": 13, "label": "Zoom Fit", "systemImage": "arrow.up.left.and.arrow.down.right", "action": "shortcut", "keys": "shift+z" }
+      ],
+      "bottomBar": [
+        { "id": 14, "label": "Snapshot Compare", "systemImage": "rectangle.on.rectangle", "action": "keyboardMaestro", "macro": "Resolve - Snapshot Compare" },
+        { "id": 15, "label": "Add Node", "systemImage": "plus.circle", "action": "shortcut", "keys": "opt+s" }
+      ]
+    },
+    "com.adobe.Photoshop": {
+      "topBar": [
+        { "id": 20, "label": "Brush", "systemImage": "paintbrush.pointed", "action": "shortcut", "keys": "b" },
+        { "id": 21, "label": "Eraser", "systemImage": "eraser", "action": "shortcut", "keys": "e" },
+        { "id": 22, "label": "Move", "systemImage": "arrow.up.and.down.and.arrow.left.and.right", "action": "shortcut", "keys": "v" },
+        { "id": 23, "label": "Clone", "systemImage": "square.on.square", "action": "shortcut", "keys": "s" }
+      ],
+      "bottomBar": [
+        { "id": 24, "label": "Zoom Fit", "systemImage": "arrow.up.left.and.arrow.down.right", "action": "shortcut", "keys": "cmd+0" },
+        { "id": 25, "label": "Flatten", "systemImage": "square.stack.3d.down.forward", "action": "keyboardMaestro", "macro": "Photoshop - Flatten Image" },
+        { "id": 26, "label": "Deselect", "systemImage": "rectangle.dashed", "action": "shortcut", "keys": "cmd+d" }
+      ]
+    },
+    "com.adobe.LightroomClassicCC7": {
+      "topBar": [
+        { "id": 30, "label": "1", "systemImage": "1.circle", "action": "shortcut", "keys": "1" },
+        { "id": 31, "label": "2", "systemImage": "2.circle", "action": "shortcut", "keys": "2" },
+        { "id": 32, "label": "3", "systemImage": "3.circle", "action": "shortcut", "keys": "3" },
+        { "id": 33, "label": "4", "systemImage": "4.circle", "action": "shortcut", "keys": "4" },
+        { "id": 34, "label": "5", "systemImage": "5.circle", "action": "shortcut", "keys": "5" }
+      ],
+      "bottomBar": [
+        { "id": 35, "label": "Flag Pick", "systemImage": "flag", "action": "shortcut", "keys": "p" },
+        { "id": 36, "label": "Reject", "systemImage": "flag.slash", "action": "shortcut", "keys": "x" },
+        { "id": 37, "label": "Before/After", "systemImage": "rectangle.righthalf.inset.filled", "action": "shortcut", "keys": "backslash" }
+      ]
+    }
+  }
+}

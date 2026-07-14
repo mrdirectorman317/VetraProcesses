@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDisplayName</key>
+    <string>VetraProcesses</string>
+    <key>CFBundleShortVersionString</key>
+    <string>0.1.0</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <!-- Menu-bar-only agent: no Dock icon, no main window. -->
+    <key>LSUIElement</key>
+    <true/>
+    <!-- Driving Keyboard Maestro via AppleScript needs an automation usage
+         string; macOS shows the consent prompt on first use. -->
+    <key>NSAppleEventsUsageDescription</key>
+    <string>VetraProcesses triggers Keyboard Maestro macros for your per-app shortcut buttons.</string>
+</dict>
+</plist>

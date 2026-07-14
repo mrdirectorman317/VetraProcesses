@@ -1,0 +1,31 @@
+name: VetraProcesses
+options:
+  bundleIdPrefix: com.vetra
+  deploymentTarget:
+    macOS: "13.0"          # MenuBarExtra requires macOS 13+
+  createIntermediateGroups: true
+
+targets:
+  VetraProcesses:
+    type: application
+    platform: macOS
+    deploymentTarget: "13.0"
+    sources:
+      - path: VetraProcesses
+        excludes:
+          - "Info.plist"
+          - "VetraProcesses.entitlements"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.vetra.vetraprocesses
+        PRODUCT_NAME: VetraProcesses
+        INFOPLIST_FILE: VetraProcesses/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: VetraProcesses/VetraProcesses.entitlements
+        SWIFT_VERSION: "5.0"
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        CODE_SIGN_STYLE: Automatic
+        # Personal-team signing works fine; hardened runtime not required for
+        # local dev. Set your team id here or in Xcode.
+        # DEVELOPMENT_TEAM: XXXXXXXXXX

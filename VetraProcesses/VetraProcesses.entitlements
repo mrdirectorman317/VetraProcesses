@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- The App Sandbox is intentionally OFF. Synthetic input into other
+         apps (CGEvent), observing the frontmost app (NSWorkspace), launching
+         iproxy, and driving Keyboard Maestro all require an unsandboxed
+         agent. This is fine for a personal, sideloaded/dev-signed app; it is
+         NOT App Store distributable, which the spec already assumes. -->
+    <key>com.apple.security.app-sandbox</key>
+    <false/>
+    <!-- Allow sending Apple Events (Keyboard Maestro bridge). -->
+    <key>com.apple.security.automation.apple-events</key>
+    <true/>
+</dict>
+</plist>
