@@ -5,8 +5,8 @@
 //  iPad's listener (see USBTunnel.swift for launching iproxy).
 //
 //  Responsibilities: keep the socket up, decode inbound packets, send
-//  outbound ones (APP_CHANGED, profile sync, heartbeats), and measure
-//  round-trip latency for the menu-bar quality indicator.
+//  outbound ones (APP_CHANGED, profile sync, pings), and measure true
+//  ping/pong round-trip latency for the menu-bar quality indicator.
 
 import Foundation
 import Network
@@ -30,9 +30,11 @@ public final class MacClient {
     private let port: NWEndpoint.Port
     private var connection: NWConnection?
     private let decoder = FrameDecoder()
-    private var heartbeatTimer: Timer?
+    private var pingTimer: Timer?
     private var reconnectWorkItem: DispatchWorkItem?
-    private var lastPingSent: Date?
+    private var pingSeq: UInt32 = 0
+    private var lastPing: (seq: UInt32, at: Date)?
+    private var lastPongAt = Date.distantPast
     private var smoothedRTT: Double = 0
     private var intentionalStop = false
 
@@ -55,8 +57,8 @@ public final class MacClient {
     public func stop() {
         intentionalStop = true
         reconnectWorkItem?.cancel()
-        heartbeatTimer?.invalidate()
-        heartbeatTimer = nil
+        pingTimer?.invalidate()
+        pingTimer = nil
         connection?.cancel()
         connection = nil
         decoder.reset()
@@ -81,7 +83,8 @@ public final class MacClient {
             switch st {
             case .ready:
                 self.state = .connected
-                self.startHeartbeat()
+                self.lastPongAt = Date()
+                self.startPinging()
                 self.receiveLoop()
             case .waiting:
                 // iproxy is up but nothing is listening on the iPad yet
@@ -102,7 +105,9 @@ public final class MacClient {
 
     public func send(_ packet: Packet) {
         guard let connection, case .connected = state else { return }
-        connection.send(content: packet.encoded(), completion: .contentProcessed { _ in })
+        let data = packet.encoded()
+        guard !data.isEmpty else { return }   // encoded() refused (oversize payload)
+        connection.send(content: data, completion: .contentProcessed { _ in })
     }
 
     // MARK: Receive
@@ -113,7 +118,7 @@ public final class MacClient {
             guard let self else { return }
             if let data, !data.isEmpty {
                 for packet in self.decoder.push(data) {
-                    if case .heartbeat = packet { self.recordHeartbeatEcho() }
+                    if case let .pong(seq) = packet { self.recordPong(seq: seq) }
                     self.onPacket?(packet)
                 }
             }
@@ -129,20 +134,32 @@ public final class MacClient {
         }
     }
 
-    // MARK: Heartbeat + latency
+    // MARK: Ping/pong latency + link liveness
 
-    private func startHeartbeat() {
-        heartbeatTimer?.invalidate()
-        heartbeatTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+    /// Send PING(seq) once a second; the iPad echoes PONG(seq). Matching the
+    /// sequence number gives a true round-trip time (the old scheme measured
+    /// against the iPad's *independent* heartbeat timer, which produced a
+    /// random 0–1000 ms reading). The pongs also tell us the link is alive:
+    /// if they stop while the socket still looks "ready" (which can happen
+    /// when the tunnel wedges), force a reconnect.
+    private func startPinging() {
+        pingTimer?.invalidate()
+        pingTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
             guard let self else { return }
-            self.lastPingSent = Date()
-            self.send(.heartbeat)
+            if Date().timeIntervalSince(self.lastPongAt) > 3.5 {
+                self.scheduleReconnect(reason: "link stale — no pong")
+                return
+            }
+            self.pingSeq &+= 1
+            self.lastPing = (self.pingSeq, Date())
+            self.send(.ping(seq: self.pingSeq))
         }
     }
 
-    private func recordHeartbeatEcho() {
-        guard let sent = lastPingSent else { return }
-        let rtt = Date().timeIntervalSince(sent) * 1000.0
+    private func recordPong(seq: UInt32) {
+        lastPongAt = Date()
+        guard let ping = lastPing, ping.seq == seq else { return }
+        let rtt = Date().timeIntervalSince(ping.at) * 1000.0
         // Exponential moving average so the indicator doesn't jitter.
         smoothedRTT = smoothedRTT == 0 ? rtt : (smoothedRTT * 0.7 + rtt * 0.3)
         onLatency?(smoothedRTT)
@@ -151,8 +168,8 @@ public final class MacClient {
     // MARK: Reconnect
 
     private func scheduleReconnect(reason: String) {
-        heartbeatTimer?.invalidate()
-        heartbeatTimer = nil
+        pingTimer?.invalidate()
+        pingTimer = nil
         connection?.cancel()
         connection = nil
         guard !intentionalStop else { return }

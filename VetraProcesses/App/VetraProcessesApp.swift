@@ -4,6 +4,13 @@
 //  Uses SwiftUI's MenuBarExtra, the modern equivalent of hand-rolling an
 //  NSStatusItem. The menu shows link state, latency, positioning mode, and
 //  quick access to permissions / profiles.
+//
+//  Startup note: with .menuBarExtraStyle(.window) the menu *content* isn't
+//  built until the user clicks the status item — so subsystems must NOT boot
+//  from MenuContent.onAppear (the app would sit dead until the first click).
+//  The status-item *label* renders immediately at launch, so that's where
+//  AppModel.start() is kicked off. start() is idempotent, and MenuContent
+//  keeps a belt-and-braces call.
 
 import SwiftUI
 
@@ -15,15 +22,18 @@ struct VetraProcessesApp: App {
         MenuBarExtra {
             MenuContent(model: model)
         } label: {
-            Image(systemName: model.link == .connected ? "ipad.landscape" : "ipad.landscape.slash")
+            MenuBarIcon(model: model)
         }
         .menuBarExtraStyle(.window)
     }
+}
 
-    init() {
-        // Kick off subsystems as soon as the app launches.
-        // (StateObject isn't available in init, so we start on first appearance
-        //  via MenuContent.onAppear.)
+private struct MenuBarIcon: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        Image(systemName: model.link == .connected ? "ipad.landscape" : "ipad.landscape.slash")
+            .onAppear { model.start() }   // fires at launch — see header note
     }
 }
 
@@ -42,7 +52,14 @@ private struct MenuContent: View {
                           value: String(format: "%.0f ms · %@", model.latencyMs, latencyQuality),
                           color: latencyColor)
             }
-            statusRow(title: "Front app", value: shortBundle(model.frontApp), color: .secondary)
+            statusRow(title: "Front app", value: model.frontApp, color: .secondary)
+
+            if let hint {
+                Text(hint)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             Divider()
 
@@ -60,10 +77,15 @@ private struct MenuContent: View {
                 Button("Grant Accessibility…") { Permissions.openAccessibilitySettings() }
             }
             if model.iproxyMissing {
-                Label("iproxy not found — run: brew install libimobiledevice",
+                Label("iproxy not found — install with Homebrew:",
                       systemImage: "exclamationmark.triangle")
                     .font(.caption)
                     .foregroundStyle(.orange)
+                Button("Copy “brew install libimobiledevice”") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString("brew install libimobiledevice", forType: .string)
+                }
+                .font(.caption)
             }
 
             Button("Reveal Profiles in Finder") {
@@ -107,6 +129,21 @@ private struct MenuContent: View {
         }
     }
 
+    /// One next-step sentence per non-connected state, so the user never has
+    /// to guess what the app is waiting on.
+    private var hint: String? {
+        switch model.link {
+        case .waitingForPermission:
+            return "Allow VetraProcesses under System Settings → Privacy & Security → Accessibility."
+        case .tunnelDown:
+            return model.iproxyMissing ? nil : "Starting the USB tunnel…"
+        case .waitingForDevice:
+            return "Open VetraPad on your iPad and connect the USB\u{2011}C cable."
+        case .connected:
+            return nil
+        }
+    }
+
     private var linkColor: Color {
         switch model.link {
         case .connected:            return .green
@@ -130,9 +167,5 @@ private struct MenuContent: View {
         case ..<20:  return "Good"
         default:     return "Laggy"
         }
-    }
-
-    private func shortBundle(_ id: String) -> String {
-        id.split(separator: ".").last.map(String.init) ?? id
     }
 }

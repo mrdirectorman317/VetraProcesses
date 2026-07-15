@@ -39,7 +39,13 @@ final class AppModel: ObservableObject {
 
     var profileStore: ProfileStore { store }
 
+    private var started = false
+
     func start() {
+        // Idempotent: called from the menu-bar label at launch and again from
+        // the menu content as a fallback — only the first call does anything.
+        guard !started else { return }
+        started = true
         wireCallbacks()
 
         // Gate everything on Accessibility. If we're already trusted, go.
@@ -107,7 +113,7 @@ final class AppModel: ObservableObject {
         frontmost.onChange = { [weak self] bundleId, w, h in
             Task { @MainActor in
                 guard let self else { return }
-                self.frontApp = bundleId ?? "—"
+                self.frontApp = self.frontmost.currentAppName ?? bundleId ?? "—"
                 self.injector.updateScreen(width: w, height: h)
                 self.client.send(.appChanged(bundleId: bundleId ?? "",
                                              macScreenWidth: Float(w),
@@ -128,8 +134,8 @@ final class AppModel: ObservableObject {
             handleGesture(id: id)
         case .cursorMove, .buttonDown, .buttonUp, .scroll:
             injector.handle(packet)
-        case .heartbeat, .appChanged, .profileSync:
-            break   // Mac→iPad only / handled by the client
+        case .heartbeat, .appChanged, .profileSync, .ping, .pong:
+            break   // Mac→iPad only / handled by the client (pong → latency)
         }
     }
 
@@ -150,6 +156,14 @@ final class AppModel: ObservableObject {
     private func syncProfiles() {
         let encoder = JSONEncoder()
         guard let data = try? encoder.encode(store.profiles) else { return }
+        // The wire frame's length prefix is UInt16 — an oversize payload can't
+        // be framed. Realistic profile sets are a few KB; if someone hand-edits
+        // profiles.json into something enormous, skip the sync rather than
+        // corrupt the stream.
+        guard data.count <= Int(UInt16.max) else {
+            NSLog("VetraProcesses: profile set too large to sync (\(data.count) bytes)")
+            return
+        }
         client.send(.profileSync(json: data))
     }
 

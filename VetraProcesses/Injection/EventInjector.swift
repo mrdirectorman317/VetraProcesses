@@ -61,8 +61,8 @@ public final class EventInjector {
             buttonUp(button)
         case let .scroll(dx, dy):
             scroll(dx: CGFloat(dx), dy: CGFloat(dy))
-        case .gesture, .heartbeat, .shortcutTrigger, .appChanged:
-            break   // handled elsewhere (dispatcher / app model)
+        case .gesture, .heartbeat, .shortcutTrigger, .appChanged, .profileSync, .ping, .pong:
+            break   // handled elsewhere (dispatcher / app model / transport)
         }
     }
 
@@ -160,13 +160,27 @@ public final class EventInjector {
 
     // MARK: - Scroll
 
+    // CGEvent scroll deltas are integers, but slow two-finger drags arrive as
+    // sub-pixel increments. Carry the fraction forward instead of rounding it
+    // away, so a gentle scroll still crawls smoothly rather than stalling.
+    private var scrollRemainderX: CGFloat = 0
+    private var scrollRemainderY: CGFloat = 0
+
     private func scroll(dx: CGFloat, dy: CGFloat) {
+        let totalX = dx + scrollRemainderX
+        let totalY = dy + scrollRemainderY
+        let wholeX = totalX.rounded(.towardZero)
+        let wholeY = totalY.rounded(.towardZero)
+        scrollRemainderX = totalX - wholeX
+        scrollRemainderY = totalY - wholeY
+        guard wholeX != 0 || wholeY != 0 else { return }
+
         // Pixel-precise scrolling feels right for a trackpad-like surface.
         guard let event = CGEvent(scrollWheelEvent2Source: nil,
                                   units: .pixel,
                                   wheelCount: 2,
-                                  wheel1: Int32(dy.rounded()),   // vertical
-                                  wheel2: Int32(dx.rounded()),   // horizontal
+                                  wheel1: Int32(wholeY),   // vertical
+                                  wheel2: Int32(wholeX),   // horizontal
                                   wheel3: 0) else { return }
         event.post(tap: .cghidEventTap)
     }
