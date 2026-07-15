@@ -38,7 +38,8 @@ private struct MenuContent: View {
 
             statusRow(title: "Link", value: linkText, color: linkColor)
             if model.link == .connected {
-                statusRow(title: "Latency", value: String(format: "%.0f ms", model.latencyMs),
+                statusRow(title: "Latency",
+                          value: String(format: "%.0f ms · %@", model.latencyMs, latencyQuality),
                           color: latencyColor)
             }
             statusRow(title: "Front app", value: shortBundle(model.frontApp), color: .secondary)
@@ -120,6 +121,14 @@ private struct MenuContent: View {
         case ..<8:   return .green
         case ..<20:  return .yellow
         default:     return .orange
+        }
+    }
+
+    private var latencyQuality: String {
+        switch model.latencyMs {
+        case ..<8:   return "Excellent"
+        case ..<20:  return "Good"
+        default:     return "Laggy"
         }
     }
 

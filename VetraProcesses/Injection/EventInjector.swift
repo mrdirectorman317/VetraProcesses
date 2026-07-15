@@ -126,6 +126,12 @@ public final class EventInjector {
 
     // MARK: - Buttons
 
+    /// One full press+release at the current cursor (used by gesture actions).
+    public func click(_ button: MouseButton) {
+        postButton(button, down: true)
+        postButton(button, down: false)
+    }
+
     private func buttonDown(_ button: MouseButton) {
         pressedButtons.insert(button)
         postButton(button, down: true)

@@ -124,10 +124,26 @@ final class AppModel: ObservableObject {
         switch packet {
         case let .shortcutTrigger(buttonId):
             dispatcher.dispatch(buttonId: buttonId)
+        case let .gesture(id):
+            handleGesture(id: id)
         case .cursorMove, .buttonDown, .buttonUp, .scroll:
             injector.handle(packet)
-        case .gesture, .heartbeat, .appChanged, .profileSync:
-            break   // gestures reserved for later; the rest are Mac→iPad only
+        case .heartbeat, .appChanged, .profileSync:
+            break   // Mac→iPad only / handled by the client
+        }
+    }
+
+    /// Pencil gesture ids mirror PadGesture on the iPad: 1 = double-tap,
+    /// 2 = squeeze. Defaults are broadly useful on a pen surface; wire these to
+    /// per-app profile entries later if you want them app-specific.
+    private func handleGesture(id: UInt8) {
+        switch id {
+        case 1:                                   // double-tap → right click
+            injector.click(.right)
+        case 2:                                   // squeeze → undo
+            if let undo = KeyCodeMap.parse("cmd+z") { injector.postKeystroke(undo) }
+        default:
+            break
         }
     }
 
